@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RepurposeAI - Turn Any Content into Social Posts Instantly</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+  <div class="max-w-3xl mx-auto p-6">
+    <header class="text-center mb-8">
+      <h1 class="text-4xl font-bold text-cyan-400">RepurposeAI</h1>
+      <p class="text-slate-400 mt-2">Paste text or a URL idea → Get 5 ready-to-post social media versions in seconds.</p>
+      <p class="text-sm mt-4"><a href="https://buy.stripe.com/test_placeholder" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg font-semibold">Upgrade to Pro - $12/mo (Unlimited + Brand Voice)</a></p>
+    </header>
+
+    <div class="bg-slate-800 rounded-xl p-6 shadow-lg">
+      <label class="block mb-2 font-medium">Your Content (blog post, transcript, notes...)</label>
+      <textarea id="input" rows="8" class="w-full p-3 bg-slate-700 rounded-lg border border-slate-600 focus:outline-none focus:border-cyan-400" placeholder="Paste your long-form content here..."></textarea>
+      
+      <label class="block mt-4 mb-2 font-medium">AI Provider / Key (or leave blank for demo mode)</label>
+      <input id="apiKey" type="password" class="w-full p-3 bg-slate-700 rounded-lg border border-slate-600" placeholder="sk-... (OpenAI recommended)">
+      
+      <button id="generate" class="mt-4 w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 rounded-lg transition">Generate Social Posts</button>
+      
+      <div id="status" class="mt-4 text-sm text-slate-400"></div>
+      <div id="output" class="mt-6 space-y-4"></div>
+    </div>
+
+    <footer class="mt-12 text-center text-xs text-slate-500">
+      <p>Free tier limited. Pro unlocks unlimited generations, custom brand voice, and export. Hosted version with Stripe coming soon.</p>
+      <p class="mt-2">This is a fully client-side demo. Deploy on Vercel/Netlify + add backend for production.</p>
+    </footer>
+  </div>
+
+  <script>
+    document.getElementById('generate').addEventListener('click', async () => {
+      const text = document.getElementById('input').value.trim();
+      const apiKey = document.getElementById('apiKey').value.trim();
+      const status = document.getElementById('status');
+      const output = document.getElementById('output');
+      
+      if (!text) {
+        status.textContent = 'Please paste some content.';
+        return;
+      }
+      status.textContent = 'Generating...';
+      output.innerHTML = '';
+
+      const prompt = `Turn the following content into 5 distinct social media posts. Make them engaging, platform-appropriate, and include relevant hashtags or hooks where useful. Format clearly with labels: Twitter/X, LinkedIn, Instagram, Facebook, Threads.\n\nContent:\n${text.slice(0, 8000)}`;
+
+      try {
+        let result;
+        if (!apiKey) {
+          // Demo mode
+          result = "DEMO MODE (add your OpenAI key for real AI):\n\n**Twitter/X**\nJust discovered this insight... [demo]\n\n**LinkedIn**\nProfessional take: ...\n\n**Instagram**\nVisual caption idea...\n\n**Facebook**\nShareable version...\n\n**Threads**\nConversational version...";
+        } else {
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${apiKey}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              model: 'gpt-4o-mini',
+              messages: [{ role: 'user', content: prompt }],
+              max_tokens: 1200
+            })
+          });
+          const data = await res.json();
+          result = data.choices?.[0]?.message?.content || 'Error generating';
+        }
+        output.innerHTML = `<pre class="bg-slate-700 p-4 rounded-lg whitespace-pre-wrap text-sm">${result}</pre>`;
+        status.textContent = 'Done! Copy and post.';
+      } catch (e) {
+        status.textContent = 'Error: ' + e.message + ' (check your API key)';
+      }
+    });
+  </script>
+</body>
+</html>
